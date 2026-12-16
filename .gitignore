@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.qodo/
+# Logs describe real network activity, so they stay private.
+logs/
+# Only the simulated capture is shared.
+*.pcap
+*.pcapng
+!samples/sample.pcap

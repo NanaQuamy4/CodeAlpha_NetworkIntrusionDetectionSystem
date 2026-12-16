@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intrusion Detection</title>
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<header>
+  <h1>Network Intrusion Detection</h1>
+  <p id="status" role="status">Connecting...</p>
+</header>
+
+<main>
+  <section class="tiles" aria-label="Summary">
+    <div><span id="total">0</span><small>Alerts</small></div>
+    <div><span id="high">0</span><small>High severity</small></div>
+    <div><span id="source-count">0</span><small>Sources</small></div>
+    <div><span id="packets">0</span><small>Packets inspected</small></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Alerts over time</h2>
+    <div id="timeline"></div>
+  </section>
+
+  <section class="card">
+    <h2>Most common alerts</h2>
+    <div id="rules" class="bars"></div>
+  </section>
+
+  <section class="card">
+    <h2>Busiest sources</h2>
+    <div id="sources" class="bars"></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Responses</h2>
+    <p id="blocking" class="note"></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Time</th><th>Source</th><th>Action</th><th>Reason</th></tr></thead>
+      <tbody id="responses"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Latest alerts</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Time</th><th>Severity</th><th>Alert</th><th>Source</th><th>Target</th><th>Detail</th></tr></thead>
+      <tbody id="alerts"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<div id="tooltip" hidden></div>
+<script src="dashboard.js"></script>
+</body>
+</html>

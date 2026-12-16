@@ -1,0 +1,6 @@
+# Addresses that must never be blocked, one per line. Networks work too,
+# for example 192.168.1.0/24. This computer and its router are always safe.
+8.8.8.8      # Google DNS
+8.8.4.4      # Google DNS
+1.1.1.1      # Cloudflare DNS
+1.0.0.1      # Cloudflare DNS

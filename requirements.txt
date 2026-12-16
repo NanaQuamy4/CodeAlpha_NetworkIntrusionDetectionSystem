@@ -1,0 +1,2 @@
+# The program itself needs only Python and Suricata. This is for the tests.
+pytest>=8
