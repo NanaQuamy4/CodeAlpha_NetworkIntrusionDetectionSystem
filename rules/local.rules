@@ -34,7 +34,7 @@ alert icmp any any -> $HOME_NET any (msg:"NIDS Ping flood"; itype:8; threshold:t
 # made. Anyone can write a false sender on a first packet, but only the real
 # sender gets the reply needed to finish connecting. only_stream: look at each
 # connection once, not at every packet as well.
-alert tcp any any -> $HOME_NET 22 (msg:"NIDS Possible SSH brute force"; flow:established,to_server,only_stream; content:"SSH-"; depth:4; threshold:type both, track by_src, count 8, seconds 60; classtype:attempted-admin; priority:1; sid:1000020; rev:2;)
+alert tcp any any -> $HOME_NET 22 (msg:"NIDS Possible SSH brute force"; flow:established,to_server,only_stream; content:"SSH-"; depth:4; threshold:type both, track by_src, count 20, seconds 60; classtype:attempted-admin; priority:1; sid:1000020; rev:3;)
 
 # A Remote Desktop login starts with a connection request: 03 00, then
 # three bytes later the request code e0.
@@ -46,13 +46,15 @@ alert tcp $EXTERNAL_NET any -> $HOME_NET 445 (msg:"NIDS Windows file sharing pro
 
 # ---- Attacks on websites we host (plain HTTP only) -----------------------
 
-alert http any any -> $HOME_NET any (msg:"NIDS SQL injection (UNION SELECT)"; flow:established,to_server; http.uri; content:"union"; nocase; content:"select"; nocase; distance:1; within:40; classtype:web-application-attack; priority:1; sid:1000030; rev:1;)
+# Whole words only: "reunion" and "selection" are ordinary words. In a web
+# address a space can be written %20 (decoded here), + or /**/.
+alert http any any -> $HOME_NET any (msg:"NIDS SQL injection (UNION SELECT)"; flow:established,to_server; http.uri; content:"union"; nocase; content:"select"; nocase; distance:1; pcre:"/\bunion(?:[\s+(]|\/\*.*?\*\/)+(?:all(?:[\s+]|\/\*.*?\*\/)+)?select\b/i"; classtype:web-application-attack; priority:1; sid:1000030; rev:2;)
 
-alert http any any -> $HOME_NET any (msg:"NIDS SQL injection (always-true condition)"; flow:established,to_server; http.uri; pcre:"/['\x22]\s*or\s+['\x22]?\d+['\x22]?\s*=\s*['\x22]?\d+/i"; classtype:web-application-attack; priority:1; sid:1000031; rev:1;)
+alert http any any -> $HOME_NET any (msg:"NIDS SQL injection (always-true condition)"; flow:established,to_server; http.uri; pcre:"/['\x22][\s+]*or[\s+]+['\x22]?\d+['\x22]?[\s+]*=[\s+]*['\x22]?\d+/i"; classtype:web-application-attack; priority:1; sid:1000031; rev:2;)
 
 alert http any any -> $HOME_NET any (msg:"NIDS Cross-site scripting (script tag in URL)"; flow:established,to_server; http.uri; content:"<script"; nocase; classtype:web-application-attack; priority:1; sid:1000032; rev:1;)
 
-alert http any any -> $HOME_NET any (msg:"NIDS Path traversal (../ in URL)"; flow:established,to_server; http.uri.raw; pcre:"/(\.\.|%2e%2e)(\/|%2f|\\|%5c)/i"; classtype:web-application-attack; priority:1; sid:1000033; rev:1;)
+alert http any any -> $HOME_NET any (msg:"NIDS Path traversal (../ in URL)"; flow:established,to_server; http.uri.raw; pcre:"/(\.|%2e){2}(\/|%2f|\\|%5c)/i"; classtype:web-application-attack; priority:1; sid:1000033; rev:2;)
 
 alert http any any -> $HOME_NET any (msg:"NIDS Attack tool named in User-Agent"; flow:established,to_server; http.user_agent; pcre:"/(sqlmap|nikto|nmap|masscan|gobuster)/i"; threshold:type limit, track by_src, count 1, seconds 60; classtype:web-application-attack; priority:2; sid:1000034; rev:1;)
 

@@ -80,7 +80,9 @@ python -m pip install -r requirements.txt
 python -m pytest
 ```
 
-One test runs the real Suricata over `samples/sample.pcap` and checks that every rule catches its attack exactly once, and that the normal traffic raises no alert. It is skipped if Suricata is not installed.
+One test runs the real Suricata over `samples/sample.pcap` and checks that every rule blames the right address exactly once. The sample also holds web attacks written to slip past simple patterns, ordinary addresses that look a little like attacks (such as `/reunion?selection=2024`), and connections sent from a faked address. None of the ordinary or faked addresses may be blamed. The test is skipped if Suricata is not installed.
+
+Suricata reads the sample with a single thread. With several threads, the counting rules sometimes counted too much, and the result changed from run to run.
 
 ## Limits
 
@@ -89,4 +91,6 @@ One test runs the real Suricata over `samples/sample.pcap` and checks that every
 - The port scan rule counts connection attempts, not different ports. A slow scan stays under its limit.
 - An attacker can fake the source address of a ping flood or a scan, so automatic blocking could block an innocent address. That is why it is off by default. The SSH and Remote Desktop rules, which block at once, count only connections that were really made, and a faked address can't complete one.
 - Suricata sees packets before Windows Firewall does, so alerts can continue after a source is blocked.
+- Live mode uses several threads, so a counting rule may occasionally fire a little below its limit.
+- The SSH rule allows up to 20 logins a minute from one address, so tools that log in often (git, scp, VS Code) are not blocked. A slower guesser stays under it.
 - The rules were tested on simulated attacks. Real traffic will need some tuning.

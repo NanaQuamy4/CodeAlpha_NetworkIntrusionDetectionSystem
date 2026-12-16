@@ -16,14 +16,21 @@ FILES = {
 }
 
 
+def our_names(port):
+    """The Host values a browser sends for this dashboard."""
+    names = {f"127.0.0.1:{port}", f"localhost:{port}"}
+    if port == 80:  # browsers leave out the usual port
+        names |= {"127.0.0.1", "localhost"}
+    return names
+
+
 def make_handler(monitor):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             # A hostile website could point its own name at 127.0.0.1 to read
             # this page. Its requests would carry its name, so check for ours.
-            port = self.server.server_port
-            if self.headers.get("Host") not in (
-                    f"127.0.0.1:{port}", f"localhost:{port}"):
+            if self.headers.get("Host") not in our_names(
+                    self.server.server_port):
                 self.send_error(403)
             elif self.path == "/api/state":
                 self.reply(json.dumps(monitor.snapshot()).encode(),

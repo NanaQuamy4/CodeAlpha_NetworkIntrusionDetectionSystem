@@ -111,7 +111,8 @@ def normal_traffic():
     for name in ("example.com", "www.example.org", "mail.example.net"):
         dns_lookup(LAPTOP, name)
     for path in ("/", "/products?id=7", "/search?q=student+union+events",
-                 "/select-a-size", "/about"):
+                 "/select-a-size", "/reunion?selection=2024",
+                 "/docs/v1..v2/changes", "/about"):
         web_request(LAPTOP, SERVER, path)
     web_request(LAPTOP, WEBSITE, "/news")
     for _ in range(4):
@@ -128,7 +129,7 @@ def attacks():
     syn("203.0.113.6", SERVER, 80, flags="", gap=2)       # NULL scan
     syn("203.0.113.6", SERVER, 80, flags="FPU", gap=1)    # XMAS scan
 
-    for _ in range(20):                 # SSH password guessing
+    for _ in range(25):                 # SSH password guessing
         ssh_login("203.0.113.22", SERVER)
     for _ in range(12):                 # Remote Desktop password guessing
         rdp_login("203.0.113.33", SERVER)
@@ -136,8 +137,8 @@ def attacks():
     # Someone sends connection requests with an innocent address written in.
     # The replies go to that address, so no connection is ever completed,
     # and the innocent address must not be blamed.
-    # Slow enough to stay under the port scan rule, which is tested above.
-    for _ in range(20):
+    # 24 in all, so they can never reach the port scan rule's 30.
+    for _ in range(12):
         syn(FORGED, SERVER, 22, gap=0.8)
     for _ in range(12):
         syn(FORGED, SERVER, 3389, gap=0.8)
@@ -153,6 +154,11 @@ def attacks():
     web_request(attacker, SERVER, "/login?user=admin'%20OR%201=1--")
     web_request(attacker, SERVER, "/search?q=%3Cscript%3Ealert(1)%3C/script%3E")
     web_request(attacker, SERVER, "/files?name=../../../../etc/passwd")
+
+    sneaky = "203.0.113.78"             # the same attacks, written to slip by
+    web_request(sneaky, SERVER, "/products?id=1/**/union/**/select/**/pass")
+    web_request(sneaky, SERVER, "/login?user=admin'+or+1=1--")
+    web_request(sneaky, SERVER, "/files?name=.%2e/.%2e/etc/passwd")
 
     for _ in range(120):                # ping flood
         add(IP(src="203.0.113.99", dst=SERVER) / ICMP(type=8)

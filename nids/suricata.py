@@ -64,8 +64,13 @@ def test_rules(log_folder):
 
 
 def inspect_file(capture, log_folder):
-    """Run Suricata over a saved capture instead of the live network."""
-    return run_and_wait(base_command(log_folder) + ["-r", str(capture)])
+    """Run Suricata over a saved capture instead of the live network.
+
+    One thread only: with several, the counting rules sometimes counted too
+    much, and the result changed from run to run.
+    """
+    return run_and_wait(base_command(log_folder)
+                        + ["-r", str(capture), "--runmode", "single"])
 
 
 def start_live(address, log_folder):

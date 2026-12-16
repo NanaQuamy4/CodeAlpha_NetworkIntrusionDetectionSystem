@@ -8,7 +8,7 @@ import pytest
 
 import main
 from nids import suricata
-from nids.dashboard import start_dashboard
+from nids.dashboard import our_names, start_dashboard
 from nids.events import Alert, follow, parse_time, read_line
 from nids.firewall import Firewall, FirewallError
 from nids.monitor import Monitor
@@ -191,6 +191,12 @@ def test_dashboard_answers_only_this_computer(tmp_path):
     server.shutdown()
 
 
+def test_dashboard_names_on_the_usual_port():
+    # Browsers leave out port 80, and only port 80.
+    assert "localhost" in our_names(80)
+    assert "localhost" not in our_names(8600)
+
+
 # ---- The rules, using the real Suricata ----------------------------------
 
 def suricata_is_installed():
@@ -201,19 +207,38 @@ def suricata_is_installed():
     return True
 
 
+# Which address each rule must blame in samples/sample.pcap, and nothing else.
+# The ordinary user 192.168.56.20, and 198.51.100.50, an innocent address an
+# attacker wrote on connections that were never completed, are in none.
+# 203.0.113.78 sends the web attacks written in ways meant to slip by.
+EXPECTED = {
+    1000001: {"203.0.113.5"},                   # port scan
+    1000002: {"203.0.113.6"},                   # NULL scan
+    1000003: {"203.0.113.6"},                   # XMAS scan
+    1000010: {"203.0.113.99"},                  # ping flood
+    1000020: {"203.0.113.22"},                  # SSH guessing
+    1000021: {"203.0.113.33"},                  # Remote Desktop guessing
+    1000022: {"203.0.113.44"},                  # Telnet
+    1000023: {"203.0.113.44"},                  # file sharing
+    1000030: {"203.0.113.77", "203.0.113.78"},  # UNION SELECT
+    1000031: {"203.0.113.77", "203.0.113.78"},  # ' OR 1=1
+    1000032: {"203.0.113.77"},                  # <script>
+    1000033: {"203.0.113.77", "203.0.113.78"},  # ../
+    1000034: {"203.0.113.77"},                  # sqlmap
+    1000040: {"192.168.56.30"},                 # DNS tunnelling
+}
+
+
 @pytest.mark.skipif(not suricata_is_installed(), reason="needs Suricata")
-def test_every_rule_catches_its_attack_and_nothing_else(tmp_path):
+def test_every_rule_blames_the_right_address_once(tmp_path):
     suricata.inspect_file(main.SAMPLE, tmp_path)
     lines = (tmp_path / "eve.json").read_text(encoding="utf-8").splitlines()
     alerts = [a for a in map(read_line, lines) if isinstance(a, Alert)]
 
     rules = [line for line in suricata.RULES.read_text(encoding="utf-8")
              .splitlines() if line.startswith("alert ")]
-    assert Counter(a.rule for a in alerts) == {
-        int(rule.split("sid:")[1].split(";")[0]): 1 for rule in rules}
-    # 192.168.56.20 is the ordinary user in the sample. 198.51.100.50 is an
-    # innocent address that an attacker wrote on unfinished SSH and Remote
-    # Desktop connections: it must not be blamed.
-    sources = {a.source for a in alerts}
-    assert "192.168.56.20" not in sources
-    assert "198.51.100.50" not in sources
+    assert {int(rule.split("sid:")[1].split(";")[0]) for rule in rules} \
+        == set(EXPECTED)
+    assert Counter((a.rule, a.source) for a in alerts) == Counter(
+        {(rule, source): 1 for rule, sources in EXPECTED.items()
+         for source in sources})
